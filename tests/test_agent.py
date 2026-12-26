@@ -467,3 +467,12 @@ def test_abusive_opt_out_is_still_honoured(env, wrong_llm):
 
 def test_bc_for_because_is_not_abuse():
     assert "abuse" not in nlu.by_rules("I can't bc I am travelling", NOW.date()).intents
+
+
+def test_public_pages_say_they_are_a_demo(env, monkeypatch):
+    http, _ = env
+    cid, _ = chat(env, "CUSTOMER_NOT_REACHABLE", "en")
+    monkeypatch.setattr(config.settings, "site_verification", "abc123")
+    home, page = http.get("/").text, http.get(f"/chat/{cid}").text
+    assert 'name="google-site-verification" content="abc123"' in home
+    assert all("not run by or linked to those brands" in p for p in (home, page))

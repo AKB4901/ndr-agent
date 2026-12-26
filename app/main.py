@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import html
 import json
 import logging
 import statistics
@@ -7,7 +8,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
@@ -160,7 +161,9 @@ def ops(authorization: str = Header("")):
 
 @app.get("/")
 def console():
-    return FileResponse(config.ROOT / "static" / "ops.html")
+    page = (config.ROOT / "static" / "ops.html").read_text(encoding="utf-8")
+    code = html.escape(config.settings.site_verification, quote=True)
+    return HTMLResponse(page.replace("<!--verify-->", f'<meta name="google-site-verification" content="{code}">' if code else ""))
 
 
 @app.get("/api/ops/conversations", dependencies=[Depends(ops)])

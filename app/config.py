@@ -26,6 +26,7 @@ class Settings:
         self.eval_hooks = _flag("EVAL_HOOKS_ENABLED")
         self.ops_token = os.getenv("OPS_TOKEN", "")
         self.webhook_secret = os.getenv("WEBHOOK_SECRET", "")
+        self.site_verification = os.getenv("GOOGLE_SITE_VERIFICATION", "")  # proves site ownership to Search Console
         self.worker = _flag("WORKER_ENABLED", "1")
         self.poll_seconds = int(os.getenv("POLL_SECONDS", "300"))
         self.max_new_per_poll = int(os.getenv("MAX_NEW_PER_POLL", "2500"))

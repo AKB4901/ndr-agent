@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Failed deliveries</title>
+<meta name="robots" content="noindex"><!--verify--><title>Failed deliveries demo</title>
 <style>
 :root{--bg:#f3f5f4;--panel:#fff;--ink:#17211d;--muted:#5b6963;--line:#d9dfdc;--accent:#0b6b4f;--soft:#e2f0ea;--warn:#8a4b00;--warnbg:#fdf0dc;--bad:#a12622}
 @media(prefers-color-scheme:dark){:root{--bg:#121715;--panel:#1a211e;--ink:#e8eeeb;--muted:#9aa8a2;--line:#2e3834;--accent:#5cc7a0;--soft:#1f362d;--warn:#f0b765;--warnbg:#3a2c14;--bad:#f08d88}}
@@ -30,7 +30,7 @@ form.send{display:flex;gap:8px;padding:12px;background:var(--panel);border-top:1
 #login{margin:auto;width:min(340px,90vw);display:grid;gap:12px}#error{background:var(--warnbg);color:var(--warn);padding:8px 20px}
 @media(max-width:1000px){body{height:auto}main{display:block}section{border:0}#list{max-height:45vh}#msgs{max-height:60vh}}
 </style></head><body>
-<form id="login"><h1>Failed deliveries</h1><label for="token">Access token</label><input id="token" type="password" autocomplete="current-password" required><button class="main">Open console</button><div id="loginError" role="alert"></div></form>
+<form id="login"><h1>Failed deliveries demo</h1><p class="sub" style="margin:0">Demo project for a hiring challenge. Customers and orders are made up. Brand names come from sample data; this site is not run by or linked to those brands. Never enter passwords, card details or real personal information here.</p><label for="token">Demo access token (for the project team)</label><input id="token" type="password" autocomplete="current-password" required><button class="main">Open console</button><div id="loginError" role="alert"></div></form>
 <div id="app" style="display:contents">
 <header hidden><h1>Failed deliveries</h1><div id="metrics" style="display:contents"></div></header>
 <div id="error" role="alert" hidden></div>
