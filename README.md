@@ -3,11 +3,16 @@
 When a delivery fails, this agent messages the customer, agrees a fix in their language, and writes it to the transport system (TMS). Ops staff watch and take over from a console.
 
 - **Live app:** https://ndr-agent.onrender.com
+- **Demo video (2 minutes, captions, no sound):** [docs/demo.mp4](docs/demo.mp4)
 - **Architecture, data model and trade-offs:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Discovery note:** [docs/discovery.md](docs/discovery.md)
 - **Test results:** [docs/testing.md](docs/testing.md)
 
 > This is a demo for a hiring challenge. Customers and orders are made up, and the site is not linked to any brand in the sample data.
+
+[![Demo video: the ops console next to a customer's chat](docs/demo.jpg)](docs/demo.mp4)
+
+The video shows the real app on a local copy, with the pilot pack's data and a practice TMS.
 
 ## Test logins
 | Where | Login | What it can do |
@@ -85,6 +90,7 @@ The live run plays 109 customers through the test hooks and checks each shipment
 | Planning | Proposed the design and order of work from the brief | Chose the scope and what to submit |
 | Code and tests | Wrote most of the code, tests and evaluation sets | Ran them on my machine and on the real TMS sandbox, and reported failures |
 | Documentation | Drafted the README, architecture and discovery notes | Supplied the brief and pilot pack |
+| Demo video | Scripted and recorded the app screens | Checked it before submitting |
 | Deployment | Wrote the config and steps | Set up GitHub, Render, keys and the live site |
 
 Mistakes in AI-written work that testing caught:
