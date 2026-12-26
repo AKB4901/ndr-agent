@@ -492,17 +492,20 @@ def remind_and_hand_over():
         return
     c, t, s = db.conversations.c, db.ts(), config.settings
     idle = db.rows(select(db.conversations).where(c.status == "open", c.mode == "agent", c.source != "eval",
-                                                  c.updated_at < t - 60 * min(s.reminder_minutes, s.handoff_minutes)))
+                                                  ((c.reminded == 0) & (c.updated_at < t - 60 * s.reminder_minutes))
+                                                  | ((c.reminded == 1) & (c.updated_at < t - 60 * s.handoff_minutes)))
+                   # Small batches, so a large backlog never keeps live customers waiting.
+                   .order_by(c.updated_at).limit(25))
     for row in idle:
         turn = Turn(db.get_conversation(row["id"]))
-        if not turn.s.get("ask"):
-            continue
-        if not row["reminded"]:
+        if not turn.s.get("ask"):  # nothing to remind about; look again after the next interval
+            db.save_conversation(turn.c)
+        elif not row["reminded"]:
             turn.say("reminder")
             turn.event("reminder_sent", "")
             turn.changes["reminded"] = 1
             turn.finish()
-        elif row["updated_at"] < t - 60 * s.handoff_minutes:
+        else:
             turn.event("needs_human", "No reply after one reminder")
             turn.close("needs_human", "no_reply")
             turn.finish()

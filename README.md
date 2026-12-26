@@ -43,7 +43,7 @@ To load the pilot pack's 2,000 events, start the practice TMS with `NDR_FILE=pat
 
 **Real sandbox:** `python scripts/check_sandbox.py --new-tenant` creates a sandbox key, prints the real response shapes, and sends one booking twice to prove it is saved once.
 
-**Deploy:** `render.yaml` and the `Dockerfile` are ready for Render. Use PostgreSQL and one instance. The host must not sleep, or reminders and retries stop.
+**Deploy:** `render.yaml` and the `Dockerfile` are ready for Render. Use PostgreSQL and one instance. The host must not sleep, or reminders and retries stop. The live demo sends first messages at any hour (`CONTACT_HOURS=0-24`) so that reviewers can see it work; the default for real customers is 9:00 to 21:00.
 
 ## Test hooks
 Enabled by `EVAL_HOOKS_ENABLED=1`:

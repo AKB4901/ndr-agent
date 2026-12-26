@@ -495,3 +495,34 @@ def test_demo_login_cannot_touch_automated_test_chats(env, monkeypatch):
 
 def test_empty_demo_token_opens_nothing(env):
     assert env[0].get("/api/ops/metrics", headers={"Authorization": "Bearer "}).status_code == 401
+
+
+def test_reminders_go_out_in_batches_and_reach_everyone(env):
+    for i in range(60):
+        env[1].add(f"P{i}")
+    config.settings.max_new_per_poll = 500
+    asyncio.run(poll_once())
+    db.run(update(db.conversations).values(updated_at=0))
+    reminded = lambda: len(db.rows(db.select(db.conversations).where(db.conversations.c.reminded == 1)))
+    agent.remind_and_hand_over()
+    assert reminded() == 25
+    # Reminded customers who are not yet due for the desk must not hold up the rest.
+    db.run(update(db.conversations).where(db.conversations.c.reminded == 1).values(updated_at=db.ts() - 3 * 3600))
+    for _ in range(3):
+        agent.remind_and_hand_over()
+    assert reminded() == 60
+    assert not db.rows(db.select(db.conversations).where(db.conversations.c.status == "needs_human"))
+
+
+def test_a_reply_after_the_handover_still_books(env):
+    env[1].add("P1")
+    asyncio.run(poll_once())
+    for _ in range(2):
+        db.run(update(db.conversations).values(updated_at=0))
+        agent.remind_and_hand_over()
+    conv = db.one(db.select(db.conversations))
+    assert conv["status"] == "needs_human"
+    asyncio.run(agent.handle(conv["id"], "tomorrow evening"))
+    asyncio.run(agent.handle(conv["id"], "yes"))
+    assert slot(env[1], "P1") == [("2026-12-24", "evening")]
+    assert db.get_conversation(conv["id"])["status"] == "resolved"
