@@ -13,6 +13,8 @@ Everything runs with one command; see the README.
 
 The one failure in the final run was an abusive message that got a different closing reply. It had passed in earlier runs, so the cause was the LLM's changing answer. It is now decided in code and covered by unit tests.
 
+**Deployed site (27 December 2026): 108 of 109 passed** on https://ndr-agent.onrender.com, including all 29 chats with new wording. The one failure was the message containing `<script>` and SQL: the host returned its own "Blocked" page before the request reached the app. The same message passes when the app runs locally.
+
 **New wording:** all 29 chats passed with the LLM on. Rules alone passed 17 of 29 on the first try. We then improved the rules for a few of those messages, mainly opt-outs, before the final run.
 
 What the first run taught us:

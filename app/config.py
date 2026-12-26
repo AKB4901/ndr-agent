@@ -25,6 +25,8 @@ class Settings:
         self.tms_rpm = int(os.getenv("TMS_RPM", "28"))  # documented limit is 30
         self.eval_hooks = _flag("EVAL_HOOKS_ENABLED")
         self.ops_token = os.getenv("OPS_TOKEN", "")
+        # A login that may be published. It cannot act on conversations started by the test hooks.
+        self.demo_token = os.getenv("DEMO_TOKEN", "")
         self.webhook_secret = os.getenv("WEBHOOK_SECRET", "")
         self.site_verification = os.getenv("GOOGLE_SITE_VERIFICATION", "")  # proves site ownership to Search Console
         self.worker = _flag("WORKER_ENABLED", "1")

@@ -476,3 +476,22 @@ def test_public_pages_say_they_are_a_demo(env, monkeypatch):
     home, page = http.get("/").text, http.get(f"/chat/{cid}").text
     assert 'name="google-site-verification" content="abc123"' in home
     assert all("not run by or linked to those brands" in p for p in (home, page))
+
+
+def test_demo_login_cannot_touch_automated_test_chats(env, monkeypatch):
+    http, fake = env
+    monkeypatch.setattr(config.settings, "demo_token", "reviewer")
+    demo = {"Authorization": "Bearer reviewer"}
+    cid, _ = chat(env, "CUSTOMER_NOT_REACHABLE", "en")
+    assert http.get(f"/api/ops/conversations/{cid}", headers=demo).status_code == 200
+    assert http.post(f"/api/ops/conversations/{cid}/takeover", headers=demo).status_code == 403
+    assert db.get_conversation(cid)["mode"] == "agent"
+    fake.add("P1")
+    asyncio.run(poll_once())
+    polled = db.one(db.select(db.conversations).where(db.conversations.c.awb == "P1"))["id"]
+    assert http.post(f"/api/ops/conversations/{polled}/takeover", headers=demo).status_code == 200
+    assert http.post(f"/api/ops/conversations/{polled}/messages/send", headers=demo, json={"text": "Hi"}).status_code == 200
+
+
+def test_empty_demo_token_opens_nothing(env):
+    assert env[0].get("/api/ops/metrics", headers={"Authorization": "Bearer "}).status_code == 401

@@ -154,9 +154,16 @@ async def webhook(secret: str, request: Request):
 # ---------- ops console ----------
 
 def ops(authorization: str = Header("")):
-    token = config.settings.ops_token
-    if not token or not hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
-        raise HTTPException(401, "Wrong access token")
+    """Returns the role behind the access token."""
+    for role, token in (("team", config.settings.ops_token), ("demo", config.settings.demo_token)):
+        if token and hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+            return role
+    raise HTTPException(401, "Wrong access token")
+
+
+def check_may_act(role, conv):
+    if role == "demo" and conv["source"] == "eval":
+        raise HTTPException(403, "The demo login cannot change chats started by automated tests")
 
 
 @app.get("/")
@@ -202,12 +209,13 @@ async def ops_shipment(cid: str):
         raise HTTPException(502, "The TMS did not answer. Try again.")
 
 
-@app.post("/api/ops/conversations/{cid}/{action}", dependencies=[Depends(ops)])
-async def ops_mode(cid: str, action: str):
+@app.post("/api/ops/conversations/{cid}/{action}")
+async def ops_mode(cid: str, action: str, role: str = Depends(ops)):
     if action not in ("takeover", "release", "resolve"):
         raise HTTPException(404, "Not found")
     async with agent.lock(cid):
         conv = conversation(cid)
+        check_may_act(role, conv)
         if action == "resolve":
             db.save_conversation(conv, status="resolved", outcome=conv["outcome"] or "human", mode="agent",
                                  resolved_at=conv["resolved_at"] or db.ts())
@@ -217,10 +225,11 @@ async def ops_mode(cid: str, action: str):
     return {"ok": True}
 
 
-@app.post("/api/ops/conversations/{cid}/messages/send", dependencies=[Depends(ops)])
-async def ops_send(cid: str, body: TextIn):
+@app.post("/api/ops/conversations/{cid}/messages/send")
+async def ops_send(cid: str, body: TextIn, role: str = Depends(ops)):
     async with agent.lock(cid):
         conv = conversation(cid)
+        check_may_act(role, conv)
         if conv["mode"] != "human":
             raise HTTPException(409, "Take over the conversation first")
         if conv["status"] == "opted_out":
