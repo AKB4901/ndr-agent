@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Delivery chat</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#eaf0ed;color:#17211d;font:16px/1.45 "Segoe UI",system-ui,"Noto Sans Devanagari","Noto Sans Tamil",sans-serif}
+header{background:#0b6b4f;color:#fff;padding:14px 18px;font-weight:600}#msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px;width:100%;max-width:720px;margin:auto}
+.m{max-width:84%;padding:9px 13px;border-radius:12px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}.m.customer{align-self:flex-end;background:#cdeadd}
+form{display:flex;gap:8px;padding:12px;background:#fff}input{flex:1;min-width:0;font:inherit;padding:11px 14px;border:1px solid #a9b8b1;border-radius:22px}button{font:inherit;font-weight:600;padding:0 20px;min-height:46px;border:0;border-radius:22px;background:#0b6b4f;color:#fff}button:disabled{opacity:.6}
+:focus-visible{outline:2px solid #0b6b4f;outline-offset:2px}#note{padding:0 16px;color:#7a3b00;text-align:center}
+</style></head><body><header id="brand">Delivery support</header><div id="msgs" aria-live="polite"></div><div id="note" role="status"></div>
+<form id="f"><input id="t" aria-label="Message" placeholder="Message" autocomplete="off" maxlength="2000"><button id="b">Send</button></form>
+<script>
+const $=i=>document.getElementById(i),url='/api/chat/'+location.pathname.split('/').pop();let n=-1;
+async function load(){try{const r=await fetch(url);if(!r.ok){$('note').textContent='This chat link is not valid.';$('f').hidden=true;return}const d=await r.json();$('brand').textContent=d.brand;
+if(d.messages.length!==n){n=d.messages.length;$('msgs').replaceChildren(...d.messages.map(m=>{const e=document.createElement('div');e.className='m '+m.sender;e.textContent=m.text;return e}));$('msgs').scrollTop=1e9}}catch{$('note').textContent='No connection. Trying again…';return}if(!$('b').disabled)$('note').textContent=''}
+$('f').onsubmit=async e=>{e.preventDefault();const text=$('t').value.trim();if(!text)return;$('b').disabled=true;$('note').textContent='Sending…';
+try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});if(!r.ok)throw 0;$('t').value='';$('b').disabled=false;await load()}catch{$('note').textContent='Not sent. Please try again.'}$('b').disabled=false;$('t').focus()};
+load();setInterval(load,3000);
+</script></body></html>

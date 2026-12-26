@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Failed deliveries</title>
+<style>
+:root{--bg:#f3f5f4;--panel:#fff;--ink:#17211d;--muted:#5b6963;--line:#d9dfdc;--accent:#0b6b4f;--soft:#e2f0ea;--warn:#8a4b00;--warnbg:#fdf0dc;--bad:#a12622}
+@media(prefers-color-scheme:dark){:root{--bg:#121715;--panel:#1a211e;--ink:#e8eeeb;--muted:#9aa8a2;--line:#2e3834;--accent:#5cc7a0;--soft:#1f362d;--warn:#f0b765;--warnbg:#3a2c14;--bad:#f08d88}}
+:root{color-scheme:light dark}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,"Noto Sans","Noto Sans Devanagari","Noto Sans Tamil",sans-serif}
+button,input,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 11px;min-height:38px}
+button{cursor:pointer}button.main{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{display:flex;flex-wrap:wrap;gap:10px 34px;align-items:baseline;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0}h3{font-size:14px;margin:0 0 8px}
+.metric b{font-size:20px;font-variant-numeric:tabular-nums;margin-right:6px}.metric{color:var(--muted)}.metric b{color:var(--ink)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:350px minmax(0,1fr) 310px}
+section{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-bottom:1px solid var(--line)}.filters input{grid-column:1/-1}.filters>*{min-width:0;width:100%}
+.scroll{overflow:auto;flex:1}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 14px;background:none}
+.row:hover{background:var(--panel)}.row[aria-current=true]{background:var(--soft)}
+.row span{display:flex;justify-content:space-between;gap:8px}.sub{color:var(--muted);font-size:13px}
+.tag{font-size:13px;font-weight:600;white-space:nowrap}.needs_human{color:var(--warn)}.resolved{color:var(--accent)}.failed{color:var(--bad)}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+.msgs{padding:18px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:74%;padding:8px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.m.agent,.m.human{align-self:flex-end;background:var(--soft)}.m.human{background:var(--warnbg)}.m small{display:block;color:var(--muted);font-size:12px}
+form.send{display:flex;gap:8px;padding:12px;background:var(--panel);border-top:1px solid var(--line)}form.send input{flex:1;min-width:0}
+.side{padding:14px;overflow:auto;border:0}.side ol{list-style:none;margin:0 0 20px;padding:0}.side li{padding:7px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.empty{margin:auto;padding:30px;color:var(--muted);text-align:center}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+#login{margin:auto;width:min(340px,90vw);display:grid;gap:12px}#error{background:var(--warnbg);color:var(--warn);padding:8px 20px}
+@media(max-width:1000px){body{height:auto}main{display:block}section{border:0}#list{max-height:45vh}#msgs{max-height:60vh}}
+</style></head><body>
+<form id="login"><h1>Failed deliveries</h1><label for="token">Access token</label><input id="token" type="password" autocomplete="current-password" required><button class="main">Open console</button><div id="loginError" role="alert"></div></form>
+<div id="app" style="display:contents">
+<header hidden><h1>Failed deliveries</h1><div id="metrics" style="display:contents"></div></header>
+<div id="error" role="alert" hidden></div>
+<main hidden>
+<section aria-label="Shipments"><div class="filters"><input id="q" type="search" placeholder="Search AWB, brand or customer" aria-label="Search">
+<select id="status" aria-label="Status"></select><select id="reason" aria-label="Reason"></select><select id="language" aria-label="Language"></select><span class="sub" id="count" style="align-self:center"></span></div>
+<div class="scroll" id="list"></div></section>
+<section aria-label="Conversation"><div class="top" id="top" hidden><div><h2 id="who"></h2><div class="sub" id="meta"></div></div><div><button id="resolve">Mark resolved</button> <button id="mode" class="main"></button></div></div>
+<div class="scroll msgs" id="msgs"><div class="empty">Choose a shipment to see its conversation.</div></div>
+<form class="send" id="send" hidden><input id="text" placeholder="Write to the customer" aria-label="Message" autocomplete="off"><button class="main">Send</button></form></section>
+<section class="side" aria-label="Shipment details" id="side" hidden><h3>Changes sent to the TMS</h3><ol id="ops"></ol><h3>Timeline</h3><ol id="time"></ol><p><a id="link" target="_blank" rel="noopener" style="color:var(--accent)">Open the customer’s chat</a></p><button id="tms">Check the TMS record</button><pre id="raw"></pre></section>
+</main></div>
+<script>
+const $=id=>document.getElementById(id);let token='',cur=null,view=null,shown='';
+try{token=sessionStorage.getItem('ops')||''}catch{}
+const L={open:'Waiting for customer',needs_human:'Needs a person',resolved:'Resolved',closed:'Closed',opted_out:'Opted out',UNREACHABLE:'Unreachable',WRONG_ADDRESS:'Wrong address',REFUSED:'Refused',NOT_ORDERED:'Not ordered',CASH_NOT_READY:'Cash not ready',FUTURE_DELIVERY:'Asked for later',en:'English',hinglish:'Hinglish',hi:'Hindi',ta:'Tamil',rescued:'Rescued',rto:'Returned to seller',abuse:'Abusive',no_reply:'No reply',human:'Resolved by team',superseded:'Replaced by newer chat',
+reattempt:'New delivery slot',address:'Address','payment-mode':'Payment mode','opt-out':'Opt-out',applied:'Saved',pending:'Retrying',failed:'Rejected',
+ndr_received:'Delivery failed',contacted:'Customer contacted',customer_message:'Customer replied',write_planned:'Change prepared',write_applied:'Change saved in TMS',write_retrying:'No TMS response, retrying',write_failed:'TMS rejected change',write_skipped:'Duplicate change skipped',pincode_checked:'Pincode checked',takeover:'Team took over',release:'Handed back to agent',resolve:'Marked resolved',human_message:'Team replied',refund_question:'Asked about refund or discount',reminder_sent:'Reminder sent',not_contacted:'Not contacted'};
+const label=k=>L[k]||String(k||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const when=t=>new Date(t*1000).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function fill(id,all,vals){$(id).append(new Option(all,''),...vals.map(v=>new Option(label(v),v)))}
+fill('status','Any status',['open','needs_human','resolved','closed','opted_out']);fill('reason','Any reason',['UNREACHABLE','WRONG_ADDRESS','REFUSED','NOT_ORDERED','CASH_NOT_READY','FUTURE_DELIVERY']);fill('language','Any language',['en','hinglish','hi','ta']);
+async function api(path,opt={}){const r=await fetch('/api/ops/'+path,{...opt,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+ if(!r.ok){const b=await r.json().catch(()=>({}));const e=new Error(typeof b.detail==='string'?b.detail:'Something went wrong. Try again.');e.status=r.status;throw e}return r.json()}
+function fail(e){if(e.status===401){show(false);$('loginError').textContent=token?'That token is not right.':'';return}$('error').textContent=e.message||'The console cannot reach the server.';$('error').hidden=false}
+function show(on){$('login').hidden=on;document.querySelector('header').hidden=document.querySelector('main').hidden=!on}
+const span=s=>s==null?'–':s<90?Math.round(s)+' sec':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1)+' h';
+async function refresh(){try{
+ const p=new URLSearchParams({q:$('q').value,status:$('status').value,reason:$('reason').value,language:$('language').value});
+ const [m,l]=await Promise.all([api('metrics'),api('conversations?'+p)]);show(true);$('error').hidden=true;
+ const ms=[[m.contacted,'contacted'],[m.resolved,'resolved'],[m.rescued_pct==null?'–':m.rescued_pct+'%','rescued'],[span(m.median_seconds_to_resolve),'median time to resolve'],[m.contacted_30min_pct==null?'–':m.contacted_30min_pct+'%','contacted within 30 min'],[m.needs_human,'need a person']];
+ if(m.llm_cost_per_rescue_inr!=null)ms.push(['₹'+m.llm_cost_per_rescue_inr,'LLM cost per rescue']);
+ $('metrics').replaceChildren(...ms.map(([v,k])=>{const d=el('div','metric');d.append(el('b','',v),k);return d}));
+ $('count').textContent=l.total>l.items.length?`Newest ${l.items.length} of ${l.total}`:`${l.total} shipments`;
+ const focus=document.activeElement?.dataset?.id;
+ $('list').replaceChildren(...l.items.map(c=>{const b=el('button','row');b.dataset.id=c.id;b.setAttribute('aria-current',c.id===cur);
+  const a=el('span');a.append(el('strong','',c.customer_name||c.awb),el('span','tag '+c.status,c.mode==='human'?'With team':c.status==='resolved'?label(c.outcome):label(c.status)));
+  const s=el('span','sub');s.append(el('span','',`${c.awb}, ${label(c.reason).toLowerCase()}`),el('span','',when(c.updated_at)));b.append(a,s);b.onclick=()=>{cur=c.id;shown='';$('raw').textContent='';refresh()};return b}));
+ if(!l.items.length)$('list').append(el('div','empty','No shipments match these filters.'));
+ if(focus)document.querySelector(`[data-id="${focus}"]`)?.focus();
+ if(cur)await open_()}catch(e){fail(e)}}
+async function open_(){view=await api('conversations/'+cur);const v=view;$('top').hidden=$('side').hidden=false;
+ $('link').href='/chat/'+cur;$('who').textContent=v.customer_name||v.awb;$('meta').textContent=[v.awb,v.brand,v.remark||label(v.reason),label(v.language),v.phone,v.outcome?label(v.outcome):label(v.status)].filter(Boolean).join(' | ');
+ $('mode').textContent=v.mode==='human'?'Hand back to agent':'Take over';$('send').hidden=v.mode!=='human';$('resolve').hidden=v.status==='resolved'||v.status==='opted_out';
+ const key=cur+v.messages.length+v.timeline.length;if(key===shown)return;shown=key;
+ $('msgs').replaceChildren(...v.messages.map(m=>{const d=el('div','m '+m.sender,m.text);d.append(el('small','',({agent:'Agent',human:'Team',customer:'Customer'})[m.sender]+', '+when(m.created_at)));return d}));$('msgs').scrollTop=1e9;
+ $('ops').replaceChildren(...v.operations.map(o=>{const li=el('li');li.append(el('strong','',label(o.action)),' ',el('span','tag '+(o.status==='applied'?'resolved':o.status==='failed'?'failed':'needs_human'),label(o.status)),el('div','sub',Object.values(JSON.parse(o.payload)).filter(Boolean).join(', ')));return li}));
+ if(!v.operations.length)$('ops').append(el('li','sub','Nothing yet.'));
+ $('time').replaceChildren(...v.timeline.slice().reverse().map(t=>{const li=el('li');li.append(label(t.kind),el('div','sub',when(t.created_at)+(t.detail?', '+label(t.detail):'')));return li}))}
+const act=a=>async()=>{try{await api(`conversations/${cur}/${a}`,{method:'POST'});await refresh()}catch(e){fail(e)}};
+$('mode').onclick=()=>act(view.mode==='human'?'release':'takeover')();$('resolve').onclick=act('resolve');
+$('tms').onclick=async()=>{$('raw').textContent='Checking…';try{$('raw').textContent=JSON.stringify(await api(`conversations/${cur}/tms`),null,2)}catch(e){$('raw').textContent=e.message}};
+$('send').onsubmit=async e=>{e.preventDefault();const t=$('text').value.trim();if(!t)return;try{await api(`conversations/${cur}/messages/send`,{method:'POST',body:JSON.stringify({text:t})});$('text').value='';await refresh()}catch(x){fail(x)}};
+$('login').onsubmit=e=>{e.preventDefault();token=$('token').value;try{sessionStorage.setItem('ops',token)}catch{}refresh()};
+for(const id of['status','reason','language'])$(id).onchange=refresh;let tq;$('q').oninput=()=>{clearTimeout(tq);tq=setTimeout(refresh,250)};
+if(token)refresh();setInterval(()=>{if(!document.querySelector('main').hidden&&!document.hidden)refresh()},4000);
+</script></body></html>

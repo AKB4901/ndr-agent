@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: ndr-agent
+    runtime: docker
+    healthCheckPath: /healthz
+    numInstances: 1
+    envVars:
+      - {key: EVAL_HOOKS_ENABLED, value: "1"}
+      - {key: OPS_TOKEN, generateValue: true}
+      - {key: WEBHOOK_SECRET, generateValue: true}
+      - {key: TMS_API_KEY, sync: false}
+      - {key: LLM_BASE_URL, sync: false}
+      - {key: LLM_API_KEY, sync: false}
+      - {key: LLM_MODEL, sync: false}
+      - key: DATABASE_URL
+        fromDatabase: {name: ndr-db, property: connectionString}
+databases:
+  - name: ndr-db
